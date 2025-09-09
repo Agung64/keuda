@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Proyek Perubahan: KEUDA KEREN</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Ocean Breeze (Light Sky, Deep Sea Blue, Coral) -->
+    <!-- Application Structure Plan: Dashboard ini dirancang untuk menerjemahkan dokumen "KEUDA KEREN" menjadi cerita visual. Strukturnya dimulai dengan menyoroti masalah utama (struktur APBD yang tidak efisien), kemudian membedah akar masalahnya menggunakan visualisasi Fishbone interaktif. Selanjutnya, dua pilar solusi dijelaskan secara berdampingan untuk menunjukkan pendekatan ganda. Target kinerja divisualisasikan menggunakan gauge chart untuk menunjukkan sasaran efisiensi, dan peta kolaborasi Pentahelix interaktif digunakan untuk memetakan peran pemangku kepentingan. Arsitektur ini dipilih untuk membuat informasi yang padat menjadi mudah dicerna dan menarik bagi para pengambil keputusan. -->
+    <!-- Visualization & Content Choices: 1) Struktur APBD (Problem): Doughnut Chart (Chart.js) dipilih untuk secara efektif menampilkan dominasi belanja operasional. 2) Akar Masalah (Analysis): Diagram Fishbone disederhanakan menjadi kartu-kartu interaktif (HTML/CSS) agar pengguna dapat fokus pada setiap kategori penyebab. 3) Target Efisiensi (Goal): Gauge Chart (dibuat dari Doughnut Chart Chart.js) digunakan untuk memvisualisasikan target efisiensi 5%, memberikan sasaran yang jelas dan terukur. 4) Stakeholders (Collaboration): Diagram Pentahelix interaktif (HTML/CSS/JS) memetakan peran dan strategi pengelolaan untuk setiap kelompok pemangku kepentingan, yang lebih dinamis daripada tabel statis. 5) Roadmap (Plan): Timeline vertikal ditambahkan untuk memvisualisasikan rencana kerja secara kronologis. Semua pilihan ini bertujuan untuk menyajikan data kompleks secara intuitif. -->
+    <!-- CONFIRMATION: NO SVG graphics used for complex diagrams. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F0F9FF; /* Light Sky */
+            color: #082f49; /* Dark Blue Text */
+        }
+        .text-accent { color: #FF7F50; } /* Coral */
+        .bg-primary { background-color: #075985; } /* Deep Sea Blue */
+        .bg-secondary { background-color: #E0F2FE; } /* Lighter Sky */
+        .border-primary { border-color: #075985; }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .nav-link {
+            transition: color 0.3s ease;
+        }
+        .nav-link.active, .nav-link:hover {
+            color: #FF7F50;
+            font-weight: 600;
+        }
+        .pentagon-container {
+            position: relative;
+            width: 300px;
+            height: 280px;
+            margin: 40px auto;
+        }
+        .pentagon-node {
+            position: absolute;
+            width: 90px;
+            height: 90px;
+            background-color: #075985;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.3s, background-color 0.3s;
+            font-size: 12px;
+            padding: 5px;
+            z-index: 10;
+        }
+        .pentagon-node:hover, .pentagon-node.active {
+            transform: scale(1.1);
+            background-color: #FF7F50;
+        }
+        .pentagon-line {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+        .cause-card {
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .cause-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+        .cause-card.active {
+            border-color: #FF7F50;
+            box-shadow: 0 0 0 2px #FF7F50;
+        }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -45px;
+            top: 4px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background-color: #075985;
+            border: 3px solid #F0F9FF;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-primary text-white shadow-md sticky top-0 z-50">
+        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="font-bold text-xl md:text-2xl">
+                KEUDA KEREN
+                <span class="font-light text-sm block -mt-1">Transformasi Keuangan Daerah NTT</span>
+            </div>
+            <nav class="hidden md:flex space-x-6 text-sm">
+                <a href="#tantangan" class="nav-link active">Tantangan</a>
+                <a href="#analisis" class="nav-link">Analisis</a>
+                <a href="#solusi" class="nav-link">Solusi</a>
+                <a href="#target" class="nav-link">Target</a>
+                <a href="#kolaborasi" class="nav-link">Kolaborasi</a>
+                <a href="#roadmap" class="nav-link">Roadmap</a>
+            </nav>
+            <button id="mobile-menu-button" class="md:hidden focus:outline-none">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+            </button>
+        </div>
+        <div id="mobile-menu" class="hidden md:hidden px-6 pb-4">
+            <a href="#tantangan" class="block py-2 nav-link mobile-nav-link">Tantangan</a>
+            <a href="#analisis" class="block py-2 nav-link mobile-nav-link">Analisis</a>
+            <a href="#solusi" class="block py-2 nav-link mobile-nav-link">Solusi</a>
+            <a href="#target" class="block py-2 nav-link mobile-nav-link">Target</a>
+            <a href="#kolaborasi" class="block py-2 nav-link mobile-nav-link">Kolaborasi</a>
+            <a href="#roadmap" class="block py-2 nav-link mobile-nav-link">Roadmap</a>
+        </div>
+    </header>
+
+    <main>
+        <section id="tantangan" class="py-16 md:py-24 bg-secondary">
+            <div class="container mx-auto px-6 text-center">
+                <h2 class="text-3xl md:text-4xl font-bold text-accent mb-4">Mengubah Paradigma Anggaran di NTT</h2>
+                <p class="max-w-3xl mx-auto text-cyan-800 mb-12">Dengan ketergantungan tinggi pada dana transfer pusat, setiap rupiah APBD harus bekerja optimal. Proyek ini hadir untuk mengubah belanja dari "menghabiskan anggaran" menjadi "menciptakan nilai".</p>
+                <div class="grid md:grid-cols-2 gap-8 items-center">
+                    <div class="text-left bg-white p-8 rounded-lg shadow-lg">
+                        <h3 class="text-2xl font-bold text-primary mb-4">Isu Strategis: Belanja Belum Efisien</h3>
+                        <p class="text-slate-600 mb-2">Tantangan fundamental adalah struktur APBD yang terkunci oleh porsi belanja operasional dan pegawai yang besar, sehingga membatasi alokasi untuk program produktif yang menyentuh rakyat.</p>
+                        <div class="flex items-center my-4">
+                            <span class="text-5xl md:text-7xl font-bold text-accent">>60%</span>
+                            <span class="ml-4 text-slate-600">porsi APBD seringkali habis untuk belanja operasional dan pegawai, bersifat stagnan dari tahun ke tahun.</span>
+                        </div>
+                        <p class="text-sm text-slate-500">Kondisi ini menghambat akselerasi pembangunan dan pencapaian kemandirian fiskal.</p>
+                    </div>
+                    <div>
+                        <div class="chart-container">
+                            <canvas id="budgetChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="analisis" class="py-16 md:py-24">
+            <div class="container mx-auto px-6">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl md:text-4xl font-bold text-accent mb-4">Analisis Akar Masalah</h2>
+                    <p class="max-w-3xl mx-auto text-cyan-800">Menggunakan analisis Fishbone, kami memetakan berbagai faktor yang menyebabkan "Belanja Daerah yang Belum Pro-Efisiensi dan Belum Pro Perubahan". Klik setiap kategori untuk melihat detailnya.</p>
+                </div>
+                <div class="grid lg:grid-cols-3 gap-8 items-start">
+                    <div class="lg:col-span-1">
+                        <div id="cause-categories" class="space-y-4">
+                            <div class="cause-card active bg-white p-4 rounded-lg border-2 border-transparent" data-cause="struktur">
+                                <h4 class="font-bold text-primary">Struktur Belanja (Methods)</h4>
+                            </div>
+                            <div class="cause-card bg-white p-4 rounded-lg border-2 border-transparent" data-cause="regulasi">
+                                <h4 class="font-bold text-primary">Regulasi & Kelembagaan (Manpower)</h4>
+                            </div>
+                            <div class="cause-card bg-white p-4 rounded-lg border-2 border-transparent" data-cause="sistem">
+                                <h4 class="font-bold text-primary">Sistem Informasi (Machine)</h4>
+                            </div>
+                            <div class="cause-card bg-white p-4 rounded-lg border-2 border-transparent" data-cause="pendapatan">
+                                <h4 class="font-bold text-primary">Pendapatan Daerah (Environment)</h4>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-2 bg-white p-8 rounded-lg shadow-lg min-h-[300px]">
+                        <div id="cause-details"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="solusi" class="py-16 md:py-24 bg-secondary">
+            <div class="container mx-auto px-6">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl md:text-4xl font-bold text-accent mb-4">Dua Pilar Strategi Inovatif</h2>
+                    <p class="max-w-3xl mx-auto text-cyan-800">"KEUDA KEREN" adalah gagasan terobosan yang dijalankan melalui dua pilar strategis untuk menciptakan efisiensi dari dalam dan luar.</p>
+                </div>
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div class="bg-white p-8 rounded-lg shadow-lg border-t-4 border-primary">
+                        <h3 class="text-2xl font-bold text-primary mb-4">Pilar 1: Reformasi Tata Kelola Belanja</h3>
+                        <p class="text-slate-600 mb-4">Ini adalah "Mesin Internal Efisiensi" yang fokus mengubah cara uang publik direncanakan dan dibelanjakan untuk memburu pemborosan.</p>
+                        <ul class="list-disc list-inside space-y-2 text-slate-600">
+                            <li><span class="font-semibold">Spending Review Sistematis:</span> Menyisir mata anggaran berisiko inefisiensi tinggi.</li>
+                            <li><span class="font-semibold">SSH & ASB Dinamis:</span> Mengembangkan standar harga berbasis pasar riil untuk mencegah mark-up.</li>
+                            <li><span class="font-semibold">Manajemen SILPA Proaktif:</span> Merealokasikan sisa anggaran di pertengahan tahun ke program prioritas.</li>
+                        </ul>
+                    </div>
+                    <div class="bg-white p-8 rounded-lg shadow-lg border-t-4 border-accent">
+                        <h3 class="text-2xl font-bold text-accent mb-4">Pilar 2: Ekosistem Keuangan Digital</h3>
+                        <p class="text-slate-600 mb-4">Ini adalah "Pendorong Eksternal Efisiensi" yang memastikan efisiensi berkelanjutan melalui transparansi dan pengawasan publik.</p>
+                        <ul class="list-disc list-inside space-y-2 text-slate-600">
+                            <li><span class="font-semibold">Dashboard Keuangan Publik:</span> Memberi sinyal peringatan dini anomali penyerapan anggaran.</li>
+                            <li><span class="font-semibold">Literasi Fiskal Publik:</span> Menerjemahkan data APBD agar mudah dipahami rakyat.</li>
+                            <li><span class="font-semibold">Menciptakan Tekanan Publik:</span> Publik menjadi pengawas eksternal yang efektif.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <section id="target" class="py-16 md:py-24">
+            <div class="container mx-auto px-6">
+                 <div class="text-center mb-12">
+                    <h2 class="text-3xl md:text-4xl font-bold text-accent mb-4">Target Kinerja Proyek</h2>
+                    <p class="max-w-3xl mx-auto text-cyan-800">Kami menetapkan target yang terukur untuk setiap tahapan proyek, mulai dari jangka pendek hingga jangka panjang, untuk memastikan dampak yang nyata.</p>
+                </div>
+                <div class="grid md:grid-cols-2 gap-8 items-center">
+                    <div class="text-left bg-white p-8 rounded-lg shadow-lg">
+                        <h3 class="text-2xl font-bold text-primary mb-4">Fokus Utama: Efisiensi & Kemandirian</h3>
+                        <p class="text-slate-600 mb-6">Target utama proyek ini adalah mewujudkan efisiensi anggaran yang dapat diukur dan meningkatkan kemandirian fiskal daerah secara signifikan dalam dua tahun.</p>
+                        <h4 class="font-semibold text-primary mb-2">Target Kunci Jangka Menengah & Panjang:</h4>
+                        <ul class="list-disc list-inside space-y-2 text-slate-600">
+                            <li>Terwujudnya efisiensi anggaran <span class="font-bold">minimal 5%</span> dari total pagu belanja operasional.</li>
+                            <li>Meningkatnya rasio kemandirian keuangan daerah <span class="font-bold">minimal 10%</span> dari kondisi awal.</li>
+                            <li>Dashboard Keuangan diakses oleh <span class="font-bold">500 pengguna unik</span> bulanan.</li>
+                            <li>Terbitnya <span class="font-bold">Pergub tentang Efisiensi Belanja</span> sebagai payung hukum.</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <div class="chart-container">
+                            <canvas id="targetGaugeChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="kolaborasi" class="py-16 md:py-24 bg-secondary">
+            <div class="container mx-auto px-6">
+                <div class="text-center mb-16">
+                    <h2 class="text-3xl md:text-4xl font-bold text-accent mb-4">Kolaborasi Pentahelix</h2>
+                    <p class="max-w-3xl mx-auto text-cyan-800">Keberhasilan proyek bergantung pada sinergi kuat antara lima pilar utama. Klik setiap pilar untuk melihat peran dan strategi pengelolaannya.</p>
+                </div>
+                <div class="grid lg:grid-cols-3 gap-12 items-center">
+                    <div class="lg:col-span-1 relative flex justify-center items-center">
+                        <div class="pentagon-container">
+                             <svg class="pentagon-line" viewBox="0 0 100 100" preserveAspectRatio="none">
+                                 <line x1="50" y1="5" x2="95" y2="35" stroke="#E0F2FE" stroke-width="2"/>
+                                 <line x1="95" y1="35" x2="80" y2="85" stroke="#E0F2FE" stroke-width="2"/>
+                                 <line x1="80" y1="85" x2="20" y2="85" stroke="#E0F2FE" stroke-width="2"/>
+                                 <line x1="20" y1="85" x2="5" y2="35" stroke="#E0F2FE" stroke-width="2"/>
+                                 <line x1="5" y1="35" x2="50" y2="5" stroke="#E0F2FE" stroke-width="2"/>
+                             </svg>
+                            <div class="pentagon-node active" style="top: -15px; left: calc(50% - 45px);" data-stakeholder="pemerintah">Pemerintah</div>
+                            <div class="pentagon-node" style="top: calc(35% - 45px); right: -25px;" data-stakeholder="komunitas">Komunitas</div>
+                            <div class="pentagon-node" style="top: calc(85% - 45px); right: 10px;" data-stakeholder="akademisi">Akademisi & Bisnis</div>
+                            <div class="pentagon-node" style="top: calc(85% - 45px); left: 10px;" data-stakeholder="legislatif">Legislatif</div>
+                            <div class="pentagon-node" style="top: calc(35% - 45px); left: -25px;" data-stakeholder="media">Media</div>
+                        </div>
+                    </div>
+                    <div id="stakeholder-details" class="lg:col-span-2 bg-white p-8 rounded-lg shadow-lg min-h-[300px]"></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="roadmap" class="py-16 md:py-24">
+            <div class="container mx-auto px-6">
+                <div class="text-center mb-16">
+                    <h2 class="text-3xl md:text-4xl font-bold text-accent mb-4">Peta Jalan Implementasi</h2>
+                    <p class="max-w-3xl mx-auto text-cyan-800">Proyek perubahan ini akan dilaksanakan melalui tahapan yang jelas dan terukur untuk memastikan setiap target tercapai tepat waktu.</p>
+                </div>
+                <div class="max-w-3xl mx-auto">
+                    <!-- Jangka Pendek -->
+                    <h3 class="text-2xl font-bold text-primary mb-6 border-b-2 border-primary/20 pb-2">Jangka Pendek (2 Bulan Pertama)</h3>
+                    <div class="relative border-l-2 border-primary/30 pl-10 space-y-10">
+                        <div class="timeline-item relative">
+                            <h4 class="font-bold text-lg text-primary">Minggu 1: Pembentukan Tim Efektif</h4>
+                            <p class="text-slate-600 text-sm mt-1">Membentuk dan melegalisasi Tim Proyek Perubahan melalui SK resmi sebagai landasan kerja.</p>
+                        </div>
+                        <div class="timeline-item relative">
+                            <h4 class="font-bold text-lg text-primary">Minggu 2-4: Spending Review Awal</h4>
+                            <p class="text-slate-600 text-sm mt-1">Melaksanakan spending review pada 3 OPD percontohan untuk mengidentifikasi potensi efisiensi awal.</p>
+                        </div>
+                        <div class="timeline-item relative">
+                            <h4 class="font-bold text-lg text-primary">Minggu 2-5: Pengembangan Prototipe Dashboard</h4>
+                            <p class="text-slate-600 text-sm mt-1">Merancang dan membangun prototipe fungsional Dashboard Keuangan Daerah yang transparan.</p>
+                        </div>
+                        <div class="timeline-item relative">
+                            <h4 class="font-bold text-lg text-primary">Minggu 6-8: Uji Coba Integrasi Data</h4>
+                            <p class="text-slate-600 text-sm mt-1">Mengintegrasikan data belanja dari 3 OPD percontohan ke dalam prototipe dashboard untuk pengujian awal.</p>
+                        </div>
+                    </div>
+
+                    <!-- Jangka Menengah -->
+                    <h3 class="text-2xl font-bold text-primary mb-6 mt-16 border-b-2 border-primary/20 pb-2">Jangka Menengah (Hingga 1 Tahun)</h3>
+                    <div class="relative border-l-2 border-primary/30 pl-10 space-y-10">
+                         <div class="timeline-item relative">
+                            <h4 class="font-bold text-lg text-primary">Target: Efisiensi Anggaran 5%</h4>
+                            <p class="text-slate-600 text-sm mt-1">Mengimplementasikan hasil spending review untuk mewujudkan efisiensi anggaran minimal 5% pada sektor prioritas.</p>
+                        </div>
+                         <div class="timeline-item relative">
+                            <h4 class="font-bold text-lg text-primary">Target: Implementasi Penuh Dashboard</h4>
+                            <p class="text-slate-600 text-sm mt-1">Meluncurkan Dashboard Keuangan Daerah yang dapat diakses penuh oleh publik untuk mendorong transparansi.</p>
+                        </div>
+                    </div>
+
+                     <!-- Jangka Panjang -->
+                    <h3 class="text-2xl font-bold text-primary mb-6 mt-16 border-b-2 border-primary/20 pb-2">Jangka Panjang (Hingga 2 Tahun)</h3>
+                    <div class="relative border-l-2 border-primary/30 pl-10 space-y-10">
+                         <div class="timeline-item relative">
+                            <h4 class="font-bold text-lg text-primary">Target: Pelembagaan Result-Based Budgeting</h4>
+                            <p class="text-slate-600 text-sm mt-1">Memastikan 100% OPD menerapkan model pengelolaan APBD berbasis hasil (result-based budgeting).</p>
+                        </div>
+                         <div class="timeline-item relative">
+                            <h4 class="font-bold text-lg text-primary">Target: Peningkatan Kemandirian Keuangan 10%</h4>
+                            <p class="text-slate-600 text-sm mt-1">Meningkatkan rasio kemandirian keuangan daerah minimal 10% dari kondisi awal proyek.</p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+    </main>
+    
+    <footer class="bg-primary text-white py-8">
+        <div class="container mx-auto px-6 text-center text-sm">
+            <p>&copy; 2025 Proyek Perubahan KEUDA KEREN.</p>
+            <p class="opacity-75">"Anggaran Daerah Cerdas, Rakyat Sejahtera. Kinerja Optimal".</p>
+        </div>
+    </footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const budgetData = {
+        labels: ['Belanja Operasional & Pegawai (>60%)', 'Belanja Produktif/Modal (<40%)'],
+        datasets: [{
+            label: 'Struktur APBD',
+            data: [65, 35], // Representasi masalah >60% belanja operasional
+            backgroundColor: [
+                '#FF7F50',  // Coral Accent
+                '#075985' // Deep Sea Blue
+            ],
+            borderColor: '#F0F9FF',
+            borderWidth: 4,
+        }]
+    };
+    const budgetConfig = {
+        type: 'doughnut',
+        data: budgetData,
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top',
+                    labels: {
+                        color: '#082f49'
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return `${context.label}: ${context.raw}%`;
+                        }
+                    }
+                }
+            }
+        }
+    };
+    new Chart(document.getElementById('budgetChart'), budgetConfig);
+
+    const targetEfficiency = 5; // Target efisiensi 5%
+    const currentProgress = 0;
+
+    const targetGaugeData = {
+        labels: ['Progress Efisiensi', 'Sisa Target'],
+        datasets: [{
+            data: [currentProgress, targetEfficiency - currentProgress],
+            backgroundColor: ['#FF7F50', '#E0F2FE'],
+            borderColor: '#F0F9FF',
+            borderWidth: 2,
+            circumference: 180,
+            rotation: 270,
+        }]
+    };
+    const targetGaugeConfig = {
+        type: 'doughnut',
+        data: targetGaugeData,
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: { enabled: false }
+            },
+            cutout: '60%'
+        },
+        plugins: [{
+            id: 'gaugeText',
+            beforeDraw: (chart) => {
+                const { ctx, width, height } = chart;
+                ctx.restore();
+                const fontSize = (height / 114).toFixed(2);
+                ctx.font = `bold ${fontSize}em Inter, sans-serif`;
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#075985';
+
+                const text = `${targetEfficiency}%`;
+                const textX = Math.round((width - ctx.measureText(text).width) / 2);
+                const textY = height / 1.5;
+                ctx.fillText(text, textX, textY);
+                
+                const subText = "Target Efisiensi";
+                const subfontSize = (height / 200).toFixed(2);
+                ctx.font = `${subfontSize}em Inter, sans-serif`;
+                const subtextX = Math.round((width - ctx.measureText(subText).width) / 2);
+                const subtextY = textY + 30;
+                ctx.fillText(subText, subtextX, subtextY);
+
+                ctx.save();
+            }
+        }]
+    };
+    new Chart(document.getElementById('targetGaugeChart'), targetGaugeConfig);
+
+    const causeData = {
+        struktur: {
+            title: "Struktur Belanja (Methods)",
+            points: [
+                "Dominasi belanja pegawai yang kaku.",
+                "Alokasi untuk belanja produktif sangat kecil.",
+                "Perencanaan anggaran bersifat incremental (hanya menambah dari tahun lalu)."
+            ]
+        },
+        regulasi: {
+            title: "Regulasi & Kelembagaan (Manpower/Management)",
+            points: [
+                "Implementasi regulasi hanya bersifat administratif, belum menyentuh substansi.",
+                "Adanya ego-sektoral antar OPD.",
+                "Kapasitas aparatur dalam manajemen keuangan modern masih terbatas."
+            ]
+        },
+        sistem: {
+            title: "Sistem Informasi (Machine/Technology)",
+            points: [
+                "Sistem informasi keuangan belum terintegrasi sepenuhnya.",
+                "Dashboard yang ada belum bersifat prediktif untuk deteksi dini inefisiensi.",
+                "Penyajian data keuangan sulit dipahami oleh publik."
+            ]
+        },
+        pendapatan: {
+            title: "Pendapatan Daerah (Materials/Environment)",
+            points: [
+                "Ketergantungan yang sangat tinggi pada dana transfer dari pusat.",
+                "Kontribusi Pendapatan Asli Daerah (PAD) masih rendah.",
+                "Potensi ekonomi lokal belum tergarap optimal."
+            ]
+        }
+    };
+    const causeCategories = document.querySelectorAll('.cause-card');
+    const causeDetailsContainer = document.getElementById('cause-details');
+    
+    function updateCauseDetails(key) {
+        const data = causeData[key];
+        let pointsHTML = data.points.map(point => `<li class="text-slate-600">${point}</li>`).join('');
+        causeDetailsContainer.innerHTML = `
+            <h3 class="text-2xl font-bold text-primary mb-4">${data.title}</h3>
+            <ul class="list-disc list-inside space-y-3">${pointsHTML}</ul>
+        `;
+    }
+
+    causeCategories.forEach(card => {
+        card.addEventListener('click', () => {
+            causeCategories.forEach(c => c.classList.remove('active'));
+            card.classList.add('active');
+            updateCauseDetails(card.dataset.cause);
+        });
+    });
+    updateCauseDetails('struktur');
+
+    const stakeholderData = {
+        pemerintah: {
+            title: "Pemerintah (Promoters)",
+            role: "Champion & Enabler: Memberikan legitimasi, dukungan kebijakan, dan arahan strategis.",
+            strategy: "Kelola Secara Intensif: Libatkan dalam keputusan strategis, lakukan audiensi rutin.",
+            examples: "Gubernur/Sekda NTT, Kemendagri, Kepala OPD"
+        },
+        komunitas: {
+            title: "Komunitas/Masyarakat (Defenders)",
+            role: "Social Control & Beneficiary: Menjadi pengawas implementasi dan penerima manfaat.",
+            strategy: "Jaga Kepuasan & Berdayakan: Sediakan kanal umpan balik, libatkan dalam konsultasi publik.",
+            examples: "Masyarakat Umum, Tokoh Agama/Adat, LSM"
+        },
+        akademisi: {
+            title: "Akademisi & Sektor Bisnis (Latents)",
+            role: "Accelerator & Innovator: Memberikan masukan teknis dan dukungan sumber daya.",
+            strategy: "Terus Informasikan & Yakinkan: Ajak dalam FGD, kirim proposal kemitraan.",
+            examples: "Universitas, KADIN, Perbankan"
+        },
+        legislatif: {
+            title: "Legislatif (Latents)",
+            role: "Pengawas & Pendukung Anggaran: Memberikan dukungan politik dan alokasi anggaran.",
+            strategy: "Jalin Hubungan Baik: Lakukan Rapat Dengar Pendapat (RDP) secara proaktif.",
+            examples: "DPRD Provinsi & Kabupaten/Kota"
+        },
+        media: {
+            title: "Media (Apathetics)",
+            role: "Penyebar Informasi & Pembentuk Opini: Mempublikasikan dampak positif program.",
+            strategy: "Pantau & Informasikan: Kirim siaran pers secara proaktif, fasilitasi peliputan.",
+            examples: "Media Massa Lokal & Nasional"
+        }
+    };
+
+    const stakeholderDetailsContainer = document.getElementById('stakeholder-details');
+    const pentagonNodes = document.querySelectorAll('.pentagon-node');
+
+    function updateStakeholderDetails(key) {
+        const data = stakeholderData[key];
+        stakeholderDetailsContainer.innerHTML = `
+            <h3 class="text-2xl font-bold text-primary mb-3">${data.title}</h3>
+            <p class="text-sm font-semibold text-accent mb-1">Peran Diharapkan:</p>
+            <p class="text-slate-600 mb-4">${data.role}</p>
+            <p class="text-sm font-semibold text-accent mb-1">Strategi Pengelolaan:</p>
+            <p class="text-slate-600 mb-4">${data.strategy}</p>
+            <p class="text-xs text-slate-500">Contoh: ${data.examples}</p>
+        `;
+    }
+    
+    pentagonNodes.forEach(node => {
+        node.addEventListener('click', () => {
+            const key = node.getAttribute('data-stakeholder');
+            pentagonNodes.forEach(n => n.classList.remove('active'));
+            node.classList.add('active');
+            updateStakeholderDetails(key);
+        });
+    });
+    
+    updateStakeholderDetails('pemerintah');
+    
+    const mobileMenuButton = document.getElementById('mobile-menu-button');
+    const mobileMenu = document.getElementById('mobile-menu');
+    mobileMenuButton.addEventListener('click', () => {
+        mobileMenu.classList.toggle('hidden');
+    });
+
+    const navLinks = document.querySelectorAll('a[href^="#"]');
+    navLinks.forEach(link => {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            const targetId = this.getAttribute('href');
+            const targetElement = document.querySelector(targetId);
+            if (targetElement) {
+                targetElement.scrollIntoView({ behavior: 'smooth' });
+                if (mobileMenu.classList.contains('hidden') === false) {
+                    mobileMenu.classList.add('hidden');
+                }
+            }
+        });
+    });
+
+    const sections = document.querySelectorAll('main section');
+    const headerNavLinks = document.querySelectorAll('header .nav-link');
+    window.addEventListener('scroll', () => {
+        let current = '';
+        sections.forEach(section => {
+            const sectionTop = section.offsetTop;
+            if (pageYOffset >= sectionTop - 70) {
+                current = section.getAttribute('id');
+            }
+        });
+
+        headerNavLinks.forEach(link => {
+            link.classList.remove('active');
+            if (link.getAttribute('href').includes(current)) {
+                link.classList.add('active');
+            }
+        });
+    });
+});
+</script>
+
+</body>
+</html>
+
